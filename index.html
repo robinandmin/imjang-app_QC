@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>임장 체크리스트 — 한손 매물 평가</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #f3f5f8;
+      --bg-card: #ffffff;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --border-soft: #e5e7eb;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      padding-bottom: 92px;
+      position: relative;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .score-btn {
+      min-height: 52px;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      user-select: none;
+    }
+    .score-btn:active {
+      transform: scale(0.96);
+    }
+    .bottom-nav {
+      max-width: 520px;
+      margin: 0 auto;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .toast-enter {
+      animation: slideUpFade 0.22s ease-out forwards;
+    }
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 pt-3 pb-2.5 shadow-sm">
+      <div class="flex items-center justify-between gap-2">
+        <button id="btnOpenPropertySheet" type="button" class="flex-1 min-w-0 flex items-center justify-between gap-2 bg-gray-100 hover:bg-gray-200/80 active:bg-gray-200 rounded-2xl px-3.5 py-2.5 text-left transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="headerPropBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700 shrink-0">매물 1</span>
+              <span id="headerBestTag" class="hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 shrink-0">최고점</span>
+              <span id="headerRightsWarnTag" class="hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 shrink-0">권리주의</span>
+            </div>
+            <p id="headerPropTitle" class="text-[15px] font-bold text-gray-900 truncate mt-0.5">새 매물</p>
+          </div>
+          <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <div id="headerScoreBox" class="shrink-0 flex flex-col items-end justify-center bg-slate-900 text-white rounded-2xl px-3.5 py-2 min-w-[92px]">
+          <div class="flex items-baseline gap-0.5">
+            <span id="headerScoreNum" class="text-xl font-extrabold leading-none">0</span>
+            <span class="text-xs text-slate-300 font-medium">/54</span>
+          </div>
+          <div class="flex items-center gap-1 mt-1">
+            <div class="w-12 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+              <div id="headerProgressBar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <span id="headerProgressText" class="text-[10px] text-slate-300 font-semibold">0/18</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rights Warning Banner (Row 34 rule) -->
+      <div id="rightsWarningBanner" class="hidden mt-2.5 bg-red-50 border border-red-200 rounded-xl px-3 py-2 flex items-start gap-2">
+        <svg class="w-4 h-4 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        </svg>
+        <p class="text-xs font-semibold text-red-800 leading-snug">
+          권리관계·서류가 ×(문제)로 체크되었습니다. 점수와 관계없이 계약 전에 반드시 다시 확인하세요.
+        </p>
+      </div>
+
+      <!-- Category Filter Pills (shown only in Checklist view) -->
+      <div id="categoryFilterRow" class="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- Rendered by JS -->
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="px-3.5 pt-3 space-y-3">
+      <!-- TAB 1: CHECKLIST -->
+      <section id="viewChecklist" class="space-y-3">
+        <!-- Quick Filter / Unscored toggle -->
+        <div class="flex items-center justify-between px-1">
+          <p id="checklistSummaryText" class="text-xs font-medium text-gray-500">18개 항목 중 0개 평가 완료</p>
+          <button id="btnToggleUnscoredOnly" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-full border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition">
+            미평가만 보기
+          </button>
+        </div>
+
+        <div id="checklistCardsContainer" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Bottom Quick Complete / Next Category Card -->
+        <div id="checklistBottomAction" class="bg-white rounded-2xl border border-gray-200 p-4 text-center space-y-2">
+          <p class="text-sm font-bold text-gray-800">이 매물 임장을 마치셨나요?</p>
+          <p class="text-xs text-gray-500">기본정보와 총평 메모를 남기거나 다른 매물과 점수를 비교해 보세요.</p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btnJumpInfo" type="button" class="py-3 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-bold transition">
+              기본정보·메모
+            </button>
+            <button id="btnJumpCompare" type="button" class="py-3 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">
+              매물 비교하기
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: COMPARE -->
+      <section id="viewCompare" class="hidden space-y-3.5">
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-gray-900">매물 점수 비교</h2>
+              <p class="text-xs text-gray-500 mt-0.5">최고점 매물은 초록색, 권리관계 × 매물은 빨간색으로 표시됩니다.</p>
+            </div>
+            <button id="btnAddPropFromCompare" type="button" class="shrink-0 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              + 매물 추가
+            </button>
+          </div>
+
+          <!-- Radar / Bar Chart -->
+          <div class="relative h-64 w-full pt-1">
+            <canvas id="compareChart"></canvas>
+          </div>
+        </div>
+
+        <div id="compareCardsContainer" class="space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- TAB 3: INFO & EXPORT -->
+      <section id="viewInfo" class="hidden space-y-3.5">
+        <!-- Basic Info Form -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-gray-900">매물 기본정보</h2>
+            <span id="infoPropIndexLabel" class="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">매물 1</span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="inputPropName" class="block text-xs font-bold text-gray-700 mb-1">매물명 (단지명·건물명)</label>
+              <input id="inputPropName" type="text" placeholder="예: 래미안 OO아파트" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 focus:bg-white" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="inputPropUnit" class="block text-xs font-bold text-gray-700 mb-1">동·호수</label>
+                <input id="inputPropUnit" type="text" placeholder="예: 101동 1203호" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white" />
+              </div>
+              <div>
+                <label for="inputPropDate" class="block text-xs font-bold text-gray-700 mb-1">임장 날짜</label>
+                <input id="inputPropDate" type="date" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white" />
+              </div>
+            </div>
+
+            <div>
+              <label for="inputPropLocation" class="block text-xs font-bold text-gray-700 mb-1">매물 위치 (주소·동네)</label>
+              <input id="inputPropLocation" type="text" placeholder="예: 서울시 OO구 OO동" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="inputPropPrice" class="block text-xs font-bold text-gray-700">매매가 (호가, 만원 단위)</label>
+                <span id="priceFormattedHint" class="text-xs font-bold text-blue-600"></span>
+              </div>
+              <input id="inputPropPrice" type="number" inputmode="numeric" placeholder="예: 95000 (9억 5,000만원)" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white" />
+            </div>
+
+            <div>
+              <label for="inputPropAgent" class="block text-xs font-bold text-gray-700 mb-1">부동산중개사 (사무소명·담당자·연락처)</label>
+              <input id="inputPropAgent" type="text" placeholder="예: OO공인중개사 김OO 실장 010-0000-0000" class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white" />
+            </div>
+
+            <div>
+              <label for="inputPropMemo" class="block text-xs font-bold text-gray-700 mb-1">총평 메모 (장단점·협상 포인트·재방문 여부)</label>
+              <textarea id="inputPropMemo" rows="4" placeholder="임장 직후 느낀 핵심 장단점이나 협상 포인트를 자유롭게 기록하세요." class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white resize-y"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Export & Data Management -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+          <h2 class="text-base font-extrabold text-gray-900">기록 저장 및 내보내기</h2>
+          <p class="text-xs text-gray-500 leading-relaxed">입력한 점수와 메모는 기기 브라우저에 자동 저장됩니다. 엑셀(CSV)로 내보내거나 카카오톡 등에 텍스트로 공유할 수 있습니다.</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnExportCsv" type="button" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+              엑셀(CSV) 저장
+            </button>
+            <button id="btnCopySummary" type="button" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>
+              요약 텍스트 복사
+            </button>
+          </div>
+          <div class="pt-1 flex items-center justify-between gap-2">
+            <button id="btnDeleteCurrentProp" type="button" class="text-xs font-semibold text-red-600 hover:text-red-700 py-1.5 px-2 rounded-lg hover:bg-red-50 transition">
+              현재 매물 삭제
+            </button>
+            <button id="btnResetAllData" type="button" class="text-xs font-semibold text-gray-500 hover:text-gray-700 py-1.5 px-2 rounded-lg hover:bg-gray-100 transition">
+              전체 초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- Reference Sources (from Guide Sheet rows 24-28) -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-2">
+          <h3 class="text-xs font-extrabold text-gray-700 uppercase tracking-wide">참고 자료 및 유의사항</h3>
+          <ul class="space-y-1.5 text-xs text-gray-600">
+            <li>• <a href="https://news.jkn.co.kr/post/951060" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline">재경일보, 부동산 임장 갈 때 반드시 챙겨야 할 체크리스트 6가지</a></li>
+            <li>• <a href="https://www.hf.go.kr/ko/sub01/sub01_10_01.do" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline">한국주택금융공사, 좋은 주택을 고르기 위한 체크사항</a></li>
+            <li>• <a href="https://toss.im/tossfeed/article/home-buyers-guide-04" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline">토스피드, 남동향과 남서향, 역세권과 학군, 로열동과 비로열동</a></li>
+            <li>• <a href="https://safehomes.kr/insights/ap-445-%EB%B6%80%EB%8F%99%EC%82%B0-%EC%9E%84%EC%9E%A5-%EB%9C%BB%EA%B3%BC-%EC%A0%84%EC%84%B8%EA%B3%84%EC%95%BD-%EC%A0%84-%EB%B0%98%EB%93%9C%EC%8B%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%B2%B4%ED%81%AC%EB%A6%AC%EC%8A%A4%ED%8A%B8" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline">safehomes, 부동산 임장 뜻과 전세계약 전 반드시 확인할 체크리스트</a></li>
+          </ul>
+          <p class="text-[11px] text-gray-400 pt-1 leading-relaxed">
+            거래 전 법률·세무 판단은 반드시 전문가와 상의하세요.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Thumb-Zone Navigation Bar -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200 px-3 py-1.5 flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+      <button id="navChecklist" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-blue-600 font-bold transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[11px]">체크리스트</span>
+      </button>
+      <button id="navCompare" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-500 font-semibold transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+        </svg>
+        <span class="text-[11px]">매물 비교</span>
+      </button>
+      <button id="navInfo" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-500 font-semibold transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+        </svg>
+        <span class="text-[11px]">기본정보·저장</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Property Switcher Bottom Sheet Modal -->
+  <div id="propertySheetModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+    <div class="w-full max-w-[520px] bg-white rounded-t-3xl p-5 pb-8 max-h-[82vh] flex flex-col shadow-2xl">
+      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-gray-900">임장 매물 선택</h3>
+        <button id="btnAddPropFromSheet" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+          + 새 매물 추가
+        </button>
+      </div>
+      <div id="propertySheetList" class="space-y-2 overflow-y-auto flex-1 pr-0.5">
+        <!-- Rendered by JS -->
+      </div>
+      <button id="btnClosePropertySheet" type="button" class="mt-4 w-full py-3.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-bold transition">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (In-page replacement for confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-5 space-y-4 shadow-2xl">
+      <h3 id="confirmModalTitle" class="text-base font-extrabold text-gray-900">확인</h3>
+      <p id="confirmModalDesc" class="text-sm text-gray-600 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btnConfirmCancel" type="button" class="py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-bold transition">취소</button>
+        <button id="btnConfirmOk" type="button" class="py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap toast-enter"></div>
+
+  <script>
+    // 1. Master Checklist & Guide Data (100% grounded from 임장_체크리스트.xlsx)
+    const CHECKLIST_ITEMS = [
+      {
+        id: 1,
+        category: '입지',
+        title: '교통·역세권',
+        point: '역·정류장까지 실제 도보 시간, 오르막·밤길 상태',
+        guideMethod: '지도 앱의 도보 시간만 믿지 말고 역 출구(또는 주요 정류장)에서 집까지 직접 걸으며 시간을 재세요. 오르막, 횡단보도, 밤길 조명을 함께 보고, 출퇴근 시간대 배차 간격과 혼잡도도 확인합니다.',
+        guideGood: '역까지 평지로 도보 10분 안팎, 밤에도 밝고 왕래가 있는 길. 환승·직장 접근성이 좋음.',
+        guideWarn: '실측 시간이 지도 표기보다 눈에 띄게 길거나, 가파른 경사·어둡고 외진 구간이 있음.',
+        guideTiming: '현장 (출퇴근 시간대 권장)'
+      },
+      {
+        id: 2,
+        category: '입지',
+        title: '학군·통학로',
+        point: '초품아 여부, 통학로 안전, 학원가 거리',
+        guideMethod: '배정 초·중학교와 단지에서 학교까지 도보 거리를 확인하고, 통학로에서 큰길을 건너는지 직접 걸어보세요. 학군은 배정 학교뿐 아니라 학원가까지의 거리와 환경도 포함해서 봅니다.',
+        guideGood: '초품아(큰길을 건너지 않고 초등학교 통학 가능), 학원가가 가까움.',
+        guideWarn: '통학로가 차량 많은 대로이거나 유해업소와 인접, 배정 학교가 멀거나 통학 동선이 불편함.',
+        guideTiming: '현장 + 배정 학구 온라인 확인'
+      },
+      {
+        id: 3,
+        category: '입지',
+        title: '생활 인프라',
+        point: '마트·병원·공원·상권 도보권 여부',
+        guideMethod: '마트, 병원·약국, 은행, 공원처럼 자주 쓰는 시설까지 실제 동선을 걸어보세요. 지도상 거리보다 횡단·경사 같은 체감이 중요합니다.',
+        guideGood: '도보 10분 안팎에 마트·상권·병원·공원이 갖춰진 생활권.',
+        guideWarn: '차 없이는 장보기·진료가 불편하거나, 상권이 있어도 동선이 끊겨 있음.',
+        guideTiming: '현장'
+      },
+      {
+        id: 4,
+        category: '입지',
+        title: '소음·유해시설',
+        point: '도로·철길·공장·악취·혐오시설 (낮/저녁 모두)',
+        guideMethod: '낮뿐 아니라 조용한 저녁·주말에도 방문해 도로·철도·공사 소음을 확인하세요. 주변 공장, 쓰레기 처리시설, 변전소, 유흥가 같은 혐오·유해시설과 악취·매연 여부도 살핍니다.',
+        guideGood: '대로·철길과 거리가 있고 혐오·유해시설이 없으며, 조용한 시간대에도 거슬리는 소음이 없음.',
+        guideWarn: '창을 닫아도 들리는 도로·철도 소음, 악취, 심야 유동인구가 많은 상권과 인접.',
+        guideTiming: '현장 (시간대를 바꿔 2회 이상 권장)'
+      },
+      {
+        id: 5,
+        category: '단지',
+        title: '단지 규모·연식',
+        point: '세대수, 건축연도, 브랜드, 재건축 가능성',
+        guideMethod: '총 세대수, 준공 연도, 시공사·브랜드, 재건축·리모델링 추진 상황을 확인하세요. 나홀로 아파트인지, 단지 안에 상가·편의시설이 있는지도 봅니다.',
+        guideGood: '세대수가 많은 대단지(거래가 활발해 시세 비교와 환금성에 유리), 브랜드 단지, 연식 대비 관리 상태가 좋음.',
+        guideWarn: '나홀로·소규모 단지, 노후인데 수선·재건축 계획이 불투명, 거래가 드문 단지.',
+        guideTiming: '온라인 + 현장'
+      },
+      {
+        id: 6,
+        category: '단지',
+        title: '동·층',
+        point: '로열동·로열층 여부, 동간 거리, 저층·탑층 이슈',
+        guideMethod: '단지 배치도에서 역·학교·조망 쪽 선호 동인지 확인하고, 해당 세대가 저층·탑층인지 봅니다. 로열층 기준은 단지마다 다르지만 대체로 중층 이상~최상층 아래를 선호하며, 동 간 간격도 함께 확인합니다.',
+        guideGood: '선호도 높은 동(역·학교·조망 인접), 중상층, 동 간 간격이 넉넉함.',
+        guideWarn: '1층·저층(사생활·소음), 탑층(누수·단열), 앞동과 너무 가까운 배치, 비선호 동.',
+        guideTiming: '현장 + 단지 배치도'
+      },
+      {
+        id: 7,
+        category: '단지',
+        title: '향·구조',
+        point: '남향/남동향, 판상형·타워형, 방 배치·수납',
+        guideMethod: '거실 방향과 판상형·타워형을 확인하고, 방·거실·주방 배치와 수납, 베란다 활용도, 가구 반입·배치가 쉬운지 직접 서서 따져보세요.',
+        guideGood: '남향 또는 남동향 + 판상형(통풍이 잘 되는 구조), 동선이 효율적이고 버리는 공간이 적음.',
+        guideWarn: '북향·일부 타워형 세대(채광·통풍 불리), 복도·사각 공간이 많은 평면.',
+        guideTiming: '현장 + 평면도'
+      },
+      {
+        id: 8,
+        category: '단지',
+        title: '조망·개방감',
+        point: '앞동 가림, 영구 조망 여부',
+        guideMethod: '거실과 안방 창밖 풍경을 보고, 앞동·건물에 시야가 가리는지 확인하세요. 앞 공터가 개발되어 조망이 막힐 가능성이 있는지도 알아봅니다.',
+        guideGood: '시야가 트이고 공원·하천 같은 조망이 영구적이며, 마주 보는 동과 간격이 넉넉함.',
+        guideWarn: '앞동이 바로 가림, 공터·개발 예정지 때문에 조망이 훼손될 수 있음.',
+        guideTiming: '현장 + 도시계획 확인'
+      },
+      {
+        id: 9,
+        category: '단지',
+        title: '주차',
+        point: '세대당 주차 대수, 이중주차, 지하 연결',
+        guideMethod: '세대당 주차 대수와 지상·지하 비율을 확인하고, 저녁 시간대에 방문해 실제 주차 혼잡도(이중주차·불법주차)를 보세요. 지하 주차장에서 엘리베이터로 바로 연결되는지도 봅니다.',
+        guideGood: '주차 공간이 여유롭고 저녁에도 자리가 있으며, 지하에서 엘리베이터로 바로 연결됨.',
+        guideWarn: '저녁에 이중·불법주차가 빽빽하거나, 지상 주차 위주라 보행 동선이 위험함.',
+        guideTiming: '현장 (저녁 방문)'
+      },
+      {
+        id: 10,
+        category: '내부',
+        title: '채광·통풍',
+        point: '방문 시간대 기록, 창문 열어 환기 확인',
+        guideMethod: '향만 보지 말고 방문한 시간대를 메모해 두세요. 거실·방별로 햇빛이 드는 정도를 보고, 창문을 열어 맞통풍이 되는지, 앞 건물 그림자가 지는지 확인합니다.',
+        guideGood: '낮에 조명 없이도 밝고, 창을 열면 맞통풍이 됨.',
+        guideWarn: '낮에도 어두워 조명이 필요하거나, 환기 후에도 퀴퀴한 냄새가 남음.',
+        guideTiming: '현장 (낮 시간대)'
+      },
+      {
+        id: 11,
+        category: '내부',
+        title: '누수·결로·곰팡이',
+        point: '천장·베란다·욕실·창틀, 윗집·아랫집 누수 이력',
+        guideMethod: '천장, 벽 모서리, 베란다, 욕실, 싱크대 주변, 창틀의 얼룩·변색·곰팡이 냄새를 보고, 배수관 주변 물기와 장판 변색도 확인하세요. 매도인·중개사에게 누수 이력을 묻고, 가능하면 관리사무소에서 윗집·아랫집 누수 이력을 확인합니다. 구축일수록 필수입니다.',
+        guideGood: '얼룩·곰팡이·냄새가 없고 누수 이력도 없음.',
+        guideWarn: '일부만 새로 도배·페인트칠한 흔적, 천장 얼룩, 습한 냄새, 창틀의 물기(결로).',
+        guideTiming: '현장 + 관리사무소'
+      },
+      {
+        id: 12,
+        category: '내부',
+        title: '수압·배수·난방·설비',
+        point: '수도·변기·보일러, 배수, 창호·전기',
+        guideMethod: '주방·욕실·베란다의 모든 수도꼭지를 틀어 수압과 온수를 확인하고, 변기 물을 내려 배수 속도를 봅니다. 보일러·난방 작동, 전기 콘센트·차단기, 환풍기, 창호 개폐 상태도 점검합니다.',
+        guideGood: '수압이 안정적이고 배수가 원활하며, 난방과 설비가 정상 작동함.',
+        guideWarn: '수압이 약하거나 물이 천천히 내려감, 보일러가 오래됐거나 소음이 큼, 창호가 뻑뻑함.',
+        guideTiming: '현장'
+      },
+      {
+        id: 13,
+        category: '내부',
+        title: '마감·수리 상태',
+        point: '바닥·벽지·샷시·올수리 여부, 추가 수리비 예상',
+        guideMethod: '바닥재, 벽지, 문, 샷시, 욕실·주방 상태를 보고 올수리 여부와 시기를 확인하세요. 확장이나 구조 변경 흔적이 있는지, 입주 전 필요한 공사 범위와 비용이 얼마나 될지도 가늠합니다.',
+        guideGood: '큰 수리 없이 입주 가능하거나 최근 올수리 이력이 확인됨.',
+        guideWarn: '리모델링으로 기존 하자를 가려놓았을 가능성, 불법 확장·증축 흔적, 입주 전 대공사가 필요함.',
+        guideTiming: '현장'
+      },
+      {
+        id: 14,
+        category: '내부',
+        title: '층간·세대간 소음',
+        point: '윗집·옆집 소음, 방음 상태',
+        guideMethod: '방문 중 윗집 발소리와 옆집 생활 소음을 들어보고, 벽을 두드려 방음 상태를 가늠하세요. 엘리베이터·계단실과 맞닿은 방인지 보고, 층간소음 민원 이력은 관리사무소에 문의합니다.',
+        guideGood: '조용하고 소음 민원 이력이 없음.',
+        guideWarn: '방문 중에도 윗집 소음이 들림, 엘리베이터·계단실과 붙은 방, 민원이 잦음.',
+        guideTiming: '현장 + 관리사무소'
+      },
+      {
+        id: 15,
+        category: '관리·권리·비용',
+        title: '단지 관리 상태',
+        point: '외벽 균열, 공용부·엘리베이터, 경비, 분리수거장',
+        guideMethod: '단지를 한 바퀴 돌며 외벽·옹벽의 균열과 도장 상태, 공용 복도·계단·엘리베이터의 청결과 노후, 경비 근무, 분리수거장, 조경, 지하주차장 누수·균열을 확인하세요.',
+        guideGood: '깔끔하고 보수 이력이 양호하며 관리사무소 응대가 적극적임.',
+        guideWarn: '균열·누수 흔적이 방치되어 있고, 엘리베이터 고장이 잦거나 쓰레기가 쌓여 있음.',
+        guideTiming: '현장'
+      },
+      {
+        id: 16,
+        category: '관리·권리·비용',
+        title: '관리비',
+        point: '월 평균 관리비, 장기수선충당금',
+        guideMethod: '월 평균 관리비와 계절별(여름·겨울) 편차, 장기수선충당금 월 부담액과 적립 상태, 난방 방식, 예정된 대규모 수선과 일시 부과 여부를 확인하세요. 공동주택 관리정보 공개 시스템(K-apt)으로 단지 관리비를 비교해 볼 수 있습니다.',
+        guideGood: '비슷한 규모의 단지 대비 합리적이고 장기수선충당금 적립이 충분함.',
+        guideWarn: '계절에 따라 관리비가 급등, 충당금이 부족해 일시 부과가 예정됨.',
+        guideTiming: '중개사·관리사무소·K-apt'
+      },
+      {
+        id: 17,
+        category: '관리·권리·비용',
+        title: '권리관계·서류',
+        point: '등기부(근저당·압류), 건축물대장(위반건축물), 소유주 일치, 대출 가능 여부',
+        guideMethod: '임장 전에 등기부등본으로 근저당·압류·가압류·신탁 여부를, 건축물대장으로 위반건축물 표기와 용도·면적을 확인하고 앱 광고 정보와 대조하세요. 계약 상대방이 소유주 본인인지, 대출이 가능한지도 은행에 확인하고, 계약 직전에 등기부를 다시 열람합니다.',
+        guideGood: '말소 가능한 근저당 정도만 있고 위반 사항이 없으며, 소유주 본인과 계약하고 대출도 가능함.',
+        guideWarn: '압류·가압류·신탁 등기, 위반건축물 표기, 소유주와 계약 상대방이 다름, 대출 불가 사유 존재. 이 항목이 ×이면 다른 점수와 관계없이 계약을 보류하세요.',
+        guideTiming: '서류 (임장 전 + 계약 직전 재확인)'
+      },
+      {
+        id: 18,
+        category: '관리·권리·비용',
+        title: '시세·거래조건',
+        point: '실거래가 대비 호가, 세입자·입주 가능일, 협상 여지, 환금성',
+        guideMethod: '같은 단지·평형·층 기준으로 최근 실거래가와 현재 호가를 비교하고, 매물 쌓임과 거래량을 확인하세요. 세입자 유무와 계약 만료일, 입주 가능일, 매도 사유, 가격 협상 여지, 옵션·수리 포함 범위도 중개사에게 확인합니다.',
+        guideGood: '실거래가 대비 합리적인 가격, 거래가 활발해 되팔기 쉬움, 입주 일정 조율 가능.',
+        guideWarn: '호가가 최근 실거래에서 크게 벗어남, 거래가 드문 단지, 세입자 명도 일정 불투명, 급매 사유 불분명.',
+        guideTiming: '온라인(실거래가) + 중개사 협의'
+      }
+    ];
+
+    const SCORE_OPTIONS = [
+      { key: '◎', score: 3, label: '매우 좋음', activeBg: 'bg-emerald-600 border-emerald-600 text-white shadow-sm', idleBg: 'bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-100' },
+      { key: '○', score: 2, label: '양호', activeBg: 'bg-blue-600 border-blue-600 text-white shadow-sm', idleBg: 'bg-blue-50/70 border-blue-200 text-blue-800 hover:bg-blue-100' },
+      { key: '△', score: 1, label: '보통·확인', activeBg: 'bg-amber-500 border-amber-500 text-white shadow-sm', idleBg: 'bg-amber-50/70 border-amber-200 text-amber-800 hover:bg-amber-100' },
+      { key: '×', score: 0, label: '문제', activeBg: 'bg-red-600 border-red-600 text-white shadow-sm', idleBg: 'bg-red-50/70 border-red-200 text-red-800 hover:bg-red-100' }
+    ];
+
+    const CATEGORIES = ['전체', '입지', '단지', '내부', '관리·권리·비용'];
+    const STORAGE_KEY = 'imjang_mobile_app_v1';
+
+    function getTodayISO() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function createDefaultState() {
+      return {
+        activeTab: 'checklist',
+        activeCategory: '전체',
+        unscoredOnly: false,
+        activePropertyId: 'prop_1',
+        expandedGuides: {},
+        expandedItemNotes: {},
+        properties: [
+          {
+            id: 'prop_1',
+            name: '(예시) 래미안 OO아파트',
+            location: '서울시 OO구 OO동',
+            agent: 'OO공인중개사 김OO 실장',
+            unit: '101동 1203호',
+            date: getTodayISO(),
+            price: '95000',
+            memo: '역까지 평지 도보 8분, 남동향 판상형이라 채광 우수. 다만 저녁 시간대 이중주차 여부 재확인 필요.',
+            scores: {
+              1: '◎', 2: '○', 3: '◎', 4: '○',
+              5: '◎', 6: '○', 7: '◎', 8: '○', 9: '△',
+              10: '◎', 11: '○', 12: '○', 13: '△', 14: '○',
+              15: '○', 16: '○', 17: '◎', 18: '○'
+            },
+            itemNotes: {
+              9: '저녁 9시 이후 주차장 재방문 확인 필요'
+            }
+          },
+          {
+            id: 'prop_2',
+            name: '매물 2 (직접 입력해 보세요)',
+            location: '',
+            agent: '',
+            unit: '',
+            date: getTodayISO(),
+            price: '',
+            memo: '',
+            scores: {},
+            itemNotes: {}
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let compareChartInstance = null;
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.properties) && parsed.properties.length > 0) {
+            return {
+              activeTab: parsed.activeTab || 'checklist',
+              activeCategory: parsed.activeCategory || '전체',
+              unscoredOnly: Boolean(parsed.unscoredOnly),
+              activePropertyId: parsed.activePropertyId || parsed.properties[0].id,
+              expandedGuides: {},
+              expandedItemNotes: {},
+              properties: parsed.properties
+            };
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+      return createDefaultState();
+    }
+
+    function saveState() {
+      try {
+        const toSave = {
+          activeTab: state.activeTab,
+          activeCategory: state.activeCategory,
+          unscoredOnly: state.unscoredOnly,
+          activePropertyId: state.activePropertyId,
+          properties: state.properties
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function getActiveProperty() {
+      let prop = state.properties.find(p => p.id === state.activePropertyId);
+      if (!prop) {
+        prop = state.properties[0];
+        state.activePropertyId = prop.id;
+      }
+      return prop;
+    }
+
+    function computePropertyStats(prop) {
+      let totalScore = 0;
+      let ratedCount = 0;
+      const catScores = { '입지': 0, '단지': 0, '내부': 0, '관리·권리·비용': 0 };
+      const catMax = { '입지': 12, '단지': 15, '내부': 15, '관리·권리·비용': 12 };
+
+      CHECKLIST_ITEMS.forEach(item => {
+        const mark = prop.scores[item.id];
+        if (mark) {
+          const opt = SCORE_OPTIONS.find(o => o.key === mark);
+          const val = opt ? opt.score : 0;
+          totalScore += val;
+          ratedCount += 1;
+          catScores[item.category] += val;
+        }
+      });
+
+      const hasRightsWarning = prop.scores[17] === '×';
+      return { totalScore, ratedCount, catScores, catMax, hasRightsWarning };
+    }
+
+    function getHighestScorePropertyIds() {
+      let maxScore = -1;
+      let anyRated = false;
+      const statsMap = {};
+      state.properties.forEach(p => {
+        const st = computePropertyStats(p);
+        statsMap[p.id] = st;
+        if (st.ratedCount > 0) {
+          anyRated = true;
+          if (st.totalScore > maxScore) {
+            maxScore = st.totalScore;
+          }
+        }
+      });
+      if (!anyRated || maxScore <= 0) return new Set();
+      const winners = new Set();
+      state.properties.forEach(p => {
+        if (statsMap[p.id].ratedCount > 0 && statsMap[p.id].totalScore === maxScore) {
+          winners.add(p.id);
+        }
+      });
+      return winners;
+    }
+
+    function formatKoreanPrice(valStr) {
+      const num = Number(valStr);
+      if (!valStr || isNaN(num) || num <= 0) return '';
+      const eok = Math.floor(num / 10000);
+      const man = num % 10000;
+      if (eok > 0 && man > 0) return `${eok}억 ${man.toLocaleString()}만원`;
+      if (eok > 0) return `${eok}억원`;
+      return `${man.toLocaleString()}만원`;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2200);
+    }
+
+    function openConfirm(title, desc, onOk) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalDesc').textContent = desc;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 2. Render Functions
+    function renderHeader() {
+      const prop = getActiveProperty();
+      const idx = state.properties.findIndex(p => p.id === prop.id) + 1;
+      const stats = computePropertyStats(prop);
+      const winners = getHighestScorePropertyIds();
+      const isWinner = winners.has(prop.id);
+
+      document.getElementById('headerPropBadge').textContent = `매물 ${idx}`;
+      document.getElementById('headerPropTitle').textContent = prop.name && prop.name.trim() ? prop.name : `매물 ${idx}`;
+      document.getElementById('headerScoreNum').textContent = stats.totalScore;
+      document.getElementById('headerProgressText').textContent = `${stats.ratedCount}/18`;
+      document.getElementById('headerProgressBar').style.width = `${Math.round((stats.ratedCount / 18) * 100)}%`;
+
+      const scoreBox = document.getElementById('headerScoreBox');
+      const bestTag = document.getElementById('headerBestTag');
+      const warnTag = document.getElementById('headerRightsWarnTag');
+      const warnBanner = document.getElementById('rightsWarningBanner');
+
+      if (isWinner) {
+        bestTag.classList.remove('hidden');
+        scoreBox.classList.remove('bg-slate-900');
+        scoreBox.classList.add('bg-emerald-700');
+      } else {
+        bestTag.classList.add('hidden');
+        scoreBox.classList.remove('bg-emerald-700');
+        scoreBox.classList.add('bg-slate-900');
+      }
+
+      if (stats.hasRightsWarning) {
+        warnTag.classList.remove('hidden');
+        warnBanner.classList.remove('hidden');
+      } else {
+        warnTag.classList.add('hidden');
+        warnBanner.classList.add('hidden');
+      }
+
+      // Category filter row visibility
+      const filterRow = document.getElementById('categoryFilterRow');
+      if (state.activeTab === 'checklist') {
+        filterRow.classList.remove('hidden');
+        renderCategoryFilters(prop);
+      } else {
+        filterRow.classList.add('hidden');
+      }
+    }
+
+    function renderCategoryFilters(prop) {
+      const container = document.getElementById('categoryFilterRow');
+      const html = CATEGORIES.map(cat => {
+        const items = cat === '전체' ? CHECKLIST_ITEMS : CHECKLIST_ITEMS.filter(i => i.category === cat);
+        const done = items.filter(i => Boolean(prop.scores[i.id])).length;
+        const isActive = state.activeCategory === cat;
+        const shortLabel = cat === '관리·권리·비용' ? '관리·권리' : cat;
+        return `
+          <button type="button" data-cat="${escapeHtml(cat)}" class="cat-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+            isActive
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100'
+          }">
+            ${escapeHtml(shortLabel)} <span class="${isActive ? 'text-slate-300' : 'text-gray-400'} font-semibold">${done}/${items.length}</span>
+          </button>
+        `;
+      }).join('');
+      container.innerHTML = html;
+    }
+
+    function renderChecklist() {
+      const prop = getActiveProperty();
+      const stats = computePropertyStats(prop);
+
+      document.getElementById('checklistSummaryText').textContent = `18개 항목 중 ${stats.ratedCount}개 평가 완료 · 총 ${stats.totalScore}점`;
+      const btnUnscored = document.getElementById('btnToggleUnscoredOnly');
+      if (state.unscoredOnly) {
+        btnUnscored.className = 'text-xs font-bold px-2.5 py-1 rounded-full border border-blue-600 bg-blue-50 text-blue-700 transition';
+      } else {
+        btnUnscored.className = 'text-xs font-semibold px-2.5 py-1 rounded-full border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition';
+      }
+
+      let filtered = CHECKLIST_ITEMS.filter(item => {
+        if (state.activeCategory !== '전체' && item.category !== state.activeCategory) return false;
+        if (state.unscoredOnly && prop.scores[item.id]) return false;
+        return true;
+      });
+
+      const container = document.getElementById('checklistCardsContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-gray-200 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-gray-800">표시할 미평가 항목이 없습니다</p>
+            <p class="text-xs text-gray-500">이 구간의 모든 항목을 평가하셨습니다.</p>
+            <button id="btnShowAllFromEmpty" type="button" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">전체 항목 보기</button>
+          </div>
+        `;
+        const btn = document.getElementById('btnShowAllFromEmpty');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            state.unscoredOnly = false;
+            saveState();
+            renderAll();
+          });
+        }
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const currentMark = prop.scores[item.id] || null;
+        const isGuideOpen = Boolean(state.expandedGuides[item.id]);
+        const noteText = (prop.itemNotes && prop.itemNotes[item.id]) || '';
+        const isNoteOpen = Boolean(state.expandedItemNotes[item.id]) || noteText.length > 0;
+        const isRightsItemWarn = item.id === 17 && currentMark === '×';
+
+        const buttonsHtml = SCORE_OPTIONS.map(opt => {
+          const isSelected = currentMark === opt.key;
+          return `
+            <button type="button" data-item-id="${item.id}" data-mark="${opt.key}"
+              class="score-btn flex flex-col items-center justify-center rounded-xl border-2 px-1 py-2 ${isSelected ? opt.activeBg : opt.idleBg}">
+              <span class="text-base font-extrabold leading-none">${opt.key} <span class="text-xs font-bold opacity-90">${opt.score}점</span></span>
+              <span class="text-[11px] font-semibold mt-1 leading-none">${opt.label}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border ${isRightsItemWarn ? 'border-red-400 ring-2 ring-red-100' : 'border-gray-200'} p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-gray-100 text-gray-600">${escapeHtml(item.category)}</span>
+                  <span class="text-[11px] font-bold text-gray-400">#${item.id}</span>
+                  ${isRightsItemWarn ? '<span class="text-[11px] font-extrabold text-red-600 bg-red-50 px-2 py-0.5 rounded-md">계약 보류 권장</span>' : ''}
+                </div>
+                <h3 class="text-[16px] font-extrabold text-gray-900 leading-snug">${escapeHtml(item.title)}</h3>
+                <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${escapeHtml(item.point)}</p>
+              </div>
+              <button type="button" data-guide-id="${item.id}" class="btn-toggle-guide shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+                isGuideOpen ? 'bg-slate-800 text-white border-slate-800' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+              }">
+                ${isGuideOpen ? '가이드 닫기' : '? 가이드'}
+              </button>
+            </div>
+
+            <!-- 4-Button One-Handed Scoring Grid -->
+            <div class="grid grid-cols-4 gap-1.5">
+              ${buttonsHtml}
+            </div>
+
+            <!-- Expandable Guide Accordion -->
+            <div class="${isGuideOpen ? '' : 'hidden'} bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs leading-relaxed">
+              <div>
+                <span class="font-extrabold text-slate-800">확인 방법:</span>
+                <span class="text-slate-700">${escapeHtml(item.guideMethod)}</span>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2">
+                <span class="font-extrabold text-emerald-800">◎ 좋은 매물 기준:</span>
+                <span class="text-emerald-900">${escapeHtml(item.guideGood)}</span>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-lg p-2">
+                <span class="font-extrabold text-amber-800">△·× 주의 신호:</span>
+                <span class="text-amber-900">${escapeHtml(item.guideWarn)}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 font-semibold">
+                확인 시점·방법: ${escapeHtml(item.guideTiming)}
+              </div>
+            </div>
+
+            <!-- Quick Item Note -->
+            <div class="pt-0.5">
+              ${
+                isNoteOpen
+                  ? `<input type="text" data-note-item-id="${item.id}" value="${escapeHtml(noteText)}" placeholder="이 항목 현장 메모 (예: 앞동 가림 없음, 2층 높이)" class="item-note-input w-full px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />`
+                  : `<button type="button" data-open-note-id="${item.id}" class="btn-open-note text-[11px] font-semibold text-gray-400 hover:text-gray-600 flex items-center gap-1">
+                      + 현장 메모 추가
+                    </button>`
+              }
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderCompare() {
+      const winners = getHighestScorePropertyIds();
+      const container = document.getElementById('compareCardsContainer');
+
+      // Sort copy by score descending for ranking display
+      const ranked = state.properties.map((p, idx) => ({
+        prop: p,
+        origIdx: idx + 1,
+        stats: computePropertyStats(p)
+      })).sort((a, b) => b.stats.totalScore - a.stats.totalScore);
+
+      container.innerHTML = ranked.map(({ prop, origIdx, stats }) => {
+        const isWinner = winners.has(prop.id);
+        const isCurrent = prop.id === state.activePropertyId;
+        const priceStr = formatKoreanPrice(prop.price);
+
+        return `
+          <div class="bg-white rounded-2xl border-2 p-4 space-y-2.5 transition ${
+            stats.hasRightsWarning
+              ? 'border-red-300 bg-red-50/20'
+              : isWinner
+              ? 'border-emerald-500 bg-emerald-50/20'
+              : 'border-gray-200'
+          }">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">매물 ${origIdx}</span>
+                  ${isWinner ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">최고점</span>' : ''}
+                  ${stats.hasRightsWarning ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">권리관계 × 경고</span>' : ''}
+                  ${isCurrent ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">현재 선택</span>' : ''}
+                </div>
+                <h3 class="text-base font-extrabold text-gray-900 mt-1 truncate">${escapeHtml(prop.name || `매물 ${origIdx}`)}</h3>
+                <p class="text-xs text-gray-500 truncate">
+                  ${escapeHtml([prop.location, prop.unit, priceStr].filter(Boolean).join(' · ') || '기본정보 미입력')}
+                </p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-2xl font-extrabold leading-none ${isWinner ? 'text-emerald-700' : 'text-gray-900'}">
+                  ${stats.totalScore}<span class="text-xs font-semibold text-gray-400">/54</span>
+                </div>
+                <div class="text-[11px] text-gray-500 mt-1">${stats.ratedCount}/18 평가</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5 pt-1 text-center">
+              <div class="bg-gray-50 rounded-xl py-1.5 px-1">
+                <div class="text-[10px] text-gray-500 font-semibold">입지</div>
+                <div class="text-xs font-extrabold text-gray-800">${stats.catScores['입지']}/12</div>
+              </div>
+              <div class="bg-gray-50 rounded-xl py-1.5 px-1">
+                <div class="text-[10px] text-gray-500 font-semibold">단지</div>
+                <div class="text-xs font-extrabold text-gray-800">${stats.catScores['단지']}/15</div>
+              </div>
+              <div class="bg-gray-50 rounded-xl py-1.5 px-1">
+                <div class="text-[10px] text-gray-500 font-semibold">내부</div>
+                <div class="text-xs font-extrabold text-gray-800">${stats.catScores['내부']}/15</div>
+              </div>
+              <div class="bg-gray-50 rounded-xl py-1.5 px-1">
+                <div class="text-[10px] text-gray-500 font-semibold">관리·권리</div>
+                <div class="text-xs font-extrabold text-gray-800">${stats.catScores['관리·권리·비용']}/12</div>
+              </div>
+            </div>
+
+            <div class="pt-1 flex justify-end">
+              <button type="button" data-select-prop-id="${prop.id}" class="btn-select-from-compare px-3 py-1.5 rounded-xl text-xs font-bold ${
+                isCurrent ? 'bg-gray-100 text-gray-700' : 'bg-blue-600 text-white hover:bg-blue-700'
+              } transition">
+                ${isCurrent ? '체크리스트 보기' : '이 매물 체크하기'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderCompareChart(ranked.slice(0, 4));
+    }
+
+    function renderCompareChart(topItems) {
+      const ctx = document.getElementById('compareChart').getContext('2d');
+      if (compareChartInstance) {
+        compareChartInstance.destroy();
+      }
+      const palette = [
+        { bg: 'rgba(16, 185, 129, 0.22)', border: '#059669' },
+        { bg: 'rgba(37, 99, 235, 0.18)', border: '#2563eb' },
+        { bg: 'rgba(245, 158, 11, 0.18)', border: '#d97706' },
+        { bg: 'rgba(107, 114, 128, 0.18)', border: '#4b5563' }
+      ];
+
+      const datasets = topItems.map((entry, i) => {
+        const c = palette[i % palette.length];
+        const st = entry.stats;
+        // Normalize each category to 100% for fair radar comparison
+        return {
+          label: entry.prop.name ? entry.prop.name.slice(0, 12) : `매물 ${entry.origIdx}`,
+          data: [
+            Math.round((st.catScores['입지'] / 12) * 100),
+            Math.round((st.catScores['단지'] / 15) * 100),
+            Math.round((st.catScores['내부'] / 15) * 100),
+            Math.round((st.catScores['관리·권리·비용'] / 12) * 100)
+          ],
+          backgroundColor: c.bg,
+          borderColor: c.border,
+          borderWidth: 2,
+          pointRadius: 3
+        };
+      });
+
+      compareChartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['입지 (12)', '단지 (15)', '내부 (15)', '관리·권리 (12)'],
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 25, display: false },
+              pointLabels: { font: { size: 11, weight: 'bold' } }
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderInfoForm() {
+      const prop = getActiveProperty();
+      const idx = state.properties.findIndex(p => p.id === prop.id) + 1;
+      document.getElementById('infoPropIndexLabel').textContent = `매물 ${idx}`;
+      document.getElementById('inputPropName').value = prop.name || '';
+      document.getElementById('inputPropUnit').value = prop.unit || '';
+      document.getElementById('inputPropDate').value = prop.date || '';
+      document.getElementById('inputPropLocation').value = prop.location || '';
+      document.getElementById('inputPropPrice').value = prop.price || '';
+      document.getElementById('priceFormattedHint').textContent = formatKoreanPrice(prop.price);
+      document.getElementById('inputPropAgent').value = prop.agent || '';
+      document.getElementById('inputPropMemo').value = prop.memo || '';
+    }
+
+    function renderPropertySheet() {
+      const list = document.getElementById('propertySheetList');
+      const winners = getHighestScorePropertyIds();
+
+      list.innerHTML = state.properties.map((prop, i) => {
+        const stats = computePropertyStats(prop);
+        const isCurrent = prop.id === state.activePropertyId;
+        const isWinner = winners.has(prop.id);
+
+        return `
+          <button type="button" data-sheet-prop-id="${prop.id}" class="sheet-prop-item w-full text-left p-3.5 rounded-2xl border-2 flex items-center justify-between gap-2 transition ${
+            isCurrent ? 'border-blue-600 bg-blue-50/50' : 'border-gray-200 bg-white hover:bg-gray-50'
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">매물 ${i + 1}</span>
+                ${isWinner ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">최고점</span>' : ''}
+                ${stats.hasRightsWarning ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">권리 ×</span>' : ''}
+              </div>
+              <p class="text-sm font-extrabold text-gray-900 truncate mt-1">${escapeHtml(prop.name || `매물 ${i + 1}`)}</p>
+              <p class="text-xs text-gray-500 truncate">${escapeHtml(prop.location || '위치 미입력')}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-lg font-extrabold text-gray-900">${stats.totalScore}<span class="text-xs text-gray-400 font-semibold">/54</span></div>
+              <div class="text-[11px] text-gray-500">${stats.ratedCount}/18</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTabs() {
+      const views = {
+        checklist: document.getElementById('viewChecklist'),
+        compare: document.getElementById('viewCompare'),
+        info: document.getElementById('viewInfo')
+      };
+      const navs = {
+        checklist: document.getElementById('navChecklist'),
+        compare: document.getElementById('navCompare'),
+        info: document.getElementById('navInfo')
+      };
+
+      Object.keys(views).forEach(k => {
+        if (k === state.activeTab) {
+          views[k].classList.remove('hidden');
+          navs[k].classList.remove('text-gray-500', 'font-semibold');
+          navs[k].classList.add('text-blue-600', 'font-bold');
+        } else {
+          views[k].classList.add('hidden');
+          navs[k].classList.remove('text-blue-600', 'font-bold');
+          navs[k].classList.add('text-gray-500', 'font-semibold');
+        }
+      });
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderTabs();
+      if (state.activeTab === 'checklist') {
+        renderChecklist();
+      } else if (state.activeTab === 'compare') {
+        renderCompare();
+      } else if (state.activeTab === 'info') {
+        renderInfoForm();
+      }
+    }
+
+    // 3. Actions
+    function addNewProperty() {
+      const newNum = state.properties.length + 1;
+      const newId = 'prop_' + Date.now();
+      state.properties.push({
+        id: newId,
+        name: `매물 ${newNum}`,
+        location: '',
+        agent: '',
+        unit: '',
+        date: getTodayISO(),
+        price: '',
+        memo: '',
+        scores: {},
+        itemNotes: {}
+      });
+      state.activePropertyId = newId;
+      state.activeTab = 'checklist';
+      saveState();
+      renderAll();
+      document.getElementById('propertySheetModal').classList.add('hidden');
+      showToast(`매물 ${newNum}이(가) 추가되었습니다.`);
+    }
+
+    function exportToCsv() {
+      const headers = ['구분', '항목', ...state.properties.map((p, i) => p.name || `매물 ${i + 1}`)];
+      const rows = [
+        ['기본정보', '매물명', ...state.properties.map(p => p.name || '')],
+        ['기본정보', '매물 위치', ...state.properties.map(p => p.location || '')],
+        ['기본정보', '부동산중개사', ...state.properties.map(p => p.agent || '')],
+        ['기본정보', '동·호수', ...state.properties.map(p => p.unit || '')],
+        ['기본정보', '임장 날짜', ...state.properties.map(p => p.date || '')],
+        ['기본정보', '매매가(호가/만원)', ...state.properties.map(p => p.price || '')]
+      ];
+
+      CHECKLIST_ITEMS.forEach(item => {
+        rows.push([
+          item.category,
+          item.title,
+          ...state.properties.map(p => {
+            const mark = p.scores[item.id] || '';
+            const note = p.itemNotes && p.itemNotes[item.id] ? ` (${p.itemNotes[item.id]})` : '';
+            return mark + note;
+          })
+        ]);
+      });
+
+      rows.push(['종합', '종합 점수(54점 만점)', ...state.properties.map(p => computePropertyStats(p).totalScore)]);
+      rows.push(['종합', '총평 메모', ...state.properties.map(p => p.memo || '')]);
+
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `임장_체크리스트_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('엑셀(CSV) 파일이 저장되었습니다.');
+    }
+
+    function copySummaryText() {
+      const prop = getActiveProperty();
+      const stats = computePropertyStats(prop);
+      const priceText = formatKoreanPrice(prop.price) || '미입력';
+
+      const lines = [
+        `[임장 체크리스트] ${prop.name || '매물'}`,
+        `- 위치: ${prop.location || '미입력'} / 동·호수: ${prop.unit || '미입력'}`,
+        `- 매매가: ${priceText} / 임장일: ${prop.date || '미입력'}`,
+        `- 종합 점수: ${stats.totalScore}점 / 54점 (${stats.ratedCount}/18 평가)`,
+        `  · 입지 ${stats.catScores['입지']}/12 | 단지 ${stats.catScores['단지']}/15 | 내부 ${stats.catScores['내부']}/15 | 관리·권리 ${stats.catScores['관리·권리·비용']}/12`
+      ];
+      if (stats.hasRightsWarning) {
+        lines.push('⚠️ 주의: 권리관계·서류 항목이 ×(문제)로 체크됨');
+      }
+      if (prop.memo && prop.memo.trim()) {
+        lines.push(`- 총평 메모: ${prop.memo.trim()}`);
+      }
+
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('요약 내용이 클립보드에 복사되었습니다.');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('요약 내용이 클립보드에 복사되었습니다.');
+      } catch (e) {
+        showToast('복사에 실패했습니다.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // 4. Event Listeners
+    document.getElementById('navChecklist').addEventListener('click', () => {
+      state.activeTab = 'checklist';
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('navCompare').addEventListener('click', () => {
+      state.activeTab = 'compare';
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('navInfo').addEventListener('click', () => {
+      state.activeTab = 'info';
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnJumpInfo').addEventListener('click', () => {
+      state.activeTab = 'info';
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnJumpCompare').addEventListener('click', () => {
+      state.activeTab = 'compare';
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('categoryFilterRow').addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-pill');
+      if (!btn) return;
+      state.activeCategory = btn.getAttribute('data-cat');
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btnToggleUnscoredOnly').addEventListener('click', () => {
+      state.unscoredOnly = !state.unscoredOnly;
+      saveState();
+      renderAll();
+    });
+
+    // Checklist Card Interactions (Delegated)
+    document.getElementById('checklistCardsContainer').addEventListener('click', (e) => {
+      const scoreBtn = e.target.closest('.score-btn');
+      if (scoreBtn) {
+        const itemId = Number(scoreBtn.getAttribute('data-item-id'));
+        const mark = scoreBtn.getAttribute('data-mark');
+        const prop = getActiveProperty();
+        if (prop.scores[itemId] === mark) {
+          delete prop.scores[itemId];
+        } else {
+          prop.scores[itemId] = mark;
+        }
+        saveState();
+        renderHeader();
+        renderChecklist();
+        return;
+      }
+
+      const guideBtn = e.target.closest('.btn-toggle-guide');
+      if (guideBtn) {
+        const itemId = Number(guideBtn.getAttribute('data-guide-id'));
+        state.expandedGuides[itemId] = !state.expandedGuides[itemId];
+        renderChecklist();
+        return;
+      }
+
+      const noteBtn = e.target.closest('.btn-open-note');
+      if (noteBtn) {
+        const itemId = Number(noteBtn.getAttribute('data-open-note-id'));
+        state.expandedItemNotes[itemId] = true;
+        renderChecklist();
+        const input = document.querySelector(`.item-note-input[data-note-item-id="${itemId}"]`);
+        if (input) input.focus();
+      }
+    });
+
+    document.getElementById('checklistCardsContainer').addEventListener('input', (e) => {
+      if (e.target.classList.contains('item-note-input')) {
+        const itemId = Number(e.target.getAttribute('data-note-item-id'));
+        const prop = getActiveProperty();
+        if (!prop.itemNotes) prop.itemNotes = {};
+        prop.itemNotes[itemId] = e.target.value;
+        saveState();
+      }
+    });
+
+    // Compare Tab Interactions
+    document.getElementById('compareCardsContainer').addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-select-from-compare');
+      if (!btn) return;
+      state.activePropertyId = btn.getAttribute('data-select-prop-id');
+      state.activeTab = 'checklist';
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnAddPropFromCompare').addEventListener('click', addNewProperty);
+
+    // Property Sheet Modal
+    document.getElementById('btnOpenPropertySheet').addEventListener('click', () => {
+      renderPropertySheet();
+      document.getElementById('propertySheetModal').classList.remove('hidden');
+    });
+
+    document.getElementById('btnClosePropertySheet').addEventListener('click', () => {
+      document.getElementById('propertySheetModal').classList.add('hidden');
+    });
+
+    document.getElementById('propertySheetModal').addEventListener('click', (e) => {
+      if (e.target.id === 'propertySheetModal') {
+        document.getElementById('propertySheetModal').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('propertySheetList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.sheet-prop-item');
+      if (!btn) return;
+      state.activePropertyId = btn.getAttribute('data-sheet-prop-id');
+      saveState();
+      renderAll();
+      document.getElementById('propertySheetModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnAddPropFromSheet').addEventListener('click', addNewProperty);
+
+    // Info Form Inputs
+    ['inputPropName', 'inputPropUnit', 'inputPropDate', 'inputPropLocation', 'inputPropPrice', 'inputPropAgent', 'inputPropMemo'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        const prop = getActiveProperty();
+        prop.name = document.getElementById('inputPropName').value;
+        prop.unit = document.getElementById('inputPropUnit').value;
+        prop.date = document.getElementById('inputPropDate').value;
+        prop.location = document.getElementById('inputPropLocation').value;
+        prop.price = document.getElementById('inputPropPrice').value;
+        prop.agent = document.getElementById('inputPropAgent').value;
+        prop.memo = document.getElementById('inputPropMemo').value;
+        document.getElementById('priceFormattedHint').textContent = formatKoreanPrice(prop.price);
+        saveState();
+        renderHeader();
+      });
+    });
+
+    // Export & Reset Buttons
+    document.getElementById('btnExportCsv').addEventListener('click', exportToCsv);
+    document.getElementById('btnCopySummary').addEventListener('click', copySummaryText);
+
+    document.getElementById('btnDeleteCurrentProp').addEventListener('click', () => {
+      if (state.properties.length <= 1) {
+        showToast('최소 1개의 매물은 유지되어야 합니다.');
+        return;
+      }
+      const prop = getActiveProperty();
+      openConfirm(
+        '현재 매물 삭제',
+        `'${prop.name || '현재 매물'}'의 점수와 메모를 삭제할까요?`,
+        () => {
+          state.properties = state.properties.filter(p => p.id !== prop.id);
+          state.activePropertyId = state.properties[0].id;
+          saveState();
+          renderAll();
+          showToast('매물이 삭제되었습니다.');
+        }
+      );
+    });
+
+    document.getElementById('btnResetAllData').addEventListener('click', () => {
+      openConfirm(
+        '전체 데이터 초기화',
+        '저장된 모든 매물과 점수를 초기 상태로 되돌릴까요?',
+        () => {
+          state = createDefaultState();
+          saveState();
+          renderAll();
+          showToast('초기화되었습니다.');
+        }
+      );
+    });
+
+    document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      const cb = confirmCallback;
+      closeConfirm();
+      if (cb) cb();
+    });
+
+    // Initial Render
+    renderAll();
+  </script>
+</body>
+</html>
